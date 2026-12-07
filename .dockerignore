@@ -1,0 +1,12 @@
+.env
+.local
+.git
+.postman
+postman
+frontend/node_modules
+frontend/dist
+tests
+docs
+powerbi
+**/__pycache__
+test-results

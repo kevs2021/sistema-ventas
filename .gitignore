@@ -1,0 +1,10 @@
+.env
+.local/
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+*.dump
+test-results/
+.postman/

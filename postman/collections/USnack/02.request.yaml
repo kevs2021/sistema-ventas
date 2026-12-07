@@ -1,0 +1,11 @@
+$kind: http-request
+name: Catalogo
+order: 2000
+method: GET
+url: '{{base_url}}/inventory/products'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 200',()=>pm.response.to.have.status(200));
+      pm.test('Catalogo no vacio',()=>pm.expect(pm.response.json().length).to.be.above(0));

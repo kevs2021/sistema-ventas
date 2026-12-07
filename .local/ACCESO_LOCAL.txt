@@ -1,0 +1,15 @@
+USnack · entorno local
+URL: http://localhost:8088
+Usuario: admin
+Contraseña: admin123
+
+Power BI usuario: powerbi
+Power BI contraseña: hmiEkOo_gtJnrjluSF9uoi-siUk91dqRrS1W3Ap8oko
+
+PgAdmin URL: http://localhost:5050
+PgAdmin usuario: admin@usnack.com
+PgAdmin contraseña: admin123
+
+MongoDB UI URL: http://localhost:8081
+MongoDB UI usuario: admin
+MongoDB UI contraseña: OKR69xT9ak-mcoDNveJ5H6rSAzmqRAdWOGWSfyCoazI

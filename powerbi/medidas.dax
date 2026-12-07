@@ -1,0 +1,9 @@
+// Crear por separado cada medida en Power BI; consultas Ventas, Compras, Gastos.
+Ventas confirmadas = CALCULATE(SUM(Ventas[total]), Ventas[status] = "CONFIRMED")
+Cantidad de ventas = CALCULATE(COUNTROWS(Ventas), Ventas[status] = "CONFIRMED")
+Ticket promedio = DIVIDE([Ventas confirmadas], [Cantidad de ventas], 0)
+Compras registradas = SUM(Compras[total])
+Gastos registrados = SUM(Gastos[amount])
+Diferencia de movimientos = [Ventas confirmadas] - [Compras registradas] - [Gastos registrados]
+// Crear tabla calendario y relacionar Calendario[Date] con Fecha en las tres consultas.
+Calendario = CALENDARAUTO()

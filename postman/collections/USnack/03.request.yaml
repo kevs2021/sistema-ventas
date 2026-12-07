@@ -1,0 +1,13 @@
+$kind: http-request
+name: Sin sesion
+order: 3000
+method: GET
+url: '{{base_url}}/inventory/products'
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 401',()=>pm.response.to.have.status(401));
+      

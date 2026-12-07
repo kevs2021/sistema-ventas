@@ -1,0 +1,8 @@
+$kind: collection
+name: USnack - contrato local
+variables:
+  base_url: 'http://localhost:8099/api'
+auth:
+  type: bearer
+  credentials:
+    token: '{{TOKEN}}'

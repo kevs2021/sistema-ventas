@@ -1,0 +1,16 @@
+$kind: http-request
+name: Ruta interna
+order: 5000
+method: POST
+url: '{{base_url}}/internal/prepare'
+headers:
+  Idempotency-Key: '00000000-0000-4000-8000-000000000001'
+body:
+  type: json
+  content: '{}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 404',()=>pm.response.to.have.status(404));
+      

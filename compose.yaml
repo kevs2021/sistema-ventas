@@ -1,0 +1,179 @@
+name: sistema-ventas
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: usnack-backend:local
+  restart: unless-stopped
+  networks: [app, data]
+  depends_on:
+    init:
+      condition: service_completed_successfully
+  healthcheck:
+    test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health',timeout=3)"]
+    interval: 15s
+    timeout: 5s
+    retries: 5
+x-env: &env
+  JWT_SECRET: ${JWT_SECRET:?Ejecutar infra/setup.py}
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN:?Falta token}
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta password}
+    command: [postgres, -c, wal_level=replica, -c, max_wal_senders=5, -c, wal_keep_size=256MB]
+    volumes:
+      - pg_data:/var/lib/postgresql
+      - ./infra/replication-init.sh:/docker-entrypoint-initdb.d/01-replication.sh:ro
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U postgres']
+      interval: 3s
+      retries: 30
+    restart: unless-stopped
+  init:
+    build: {context: ., dockerfile: backend/Dockerfile}
+    image: usnack-backend:local
+    command: [python, init_db.py]
+    env_file: .env
+    environment: {PGHOST: postgres}
+    volumes: ['./database:/schema:ro']
+    depends_on:
+      postgres: {condition: service_healthy}
+    networks: [data]
+  postgres-replica:
+    image: postgres:18
+    entrypoint: [bash, /replica-entrypoint.sh]
+    environment:
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?Falta password}
+    volumes:
+      - pg_replica:/var/lib/postgresql
+      - ./infra/replica-entrypoint.sh:/replica-entrypoint.sh:ro
+    depends_on:
+      init: {condition: service_completed_successfully}
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U postgres']
+      interval: 5s
+      retries: 30
+    restart: unless-stopped
+  mongo:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: bootstrap_admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Falta password}
+      REPORTS_PASSWORD: ${REPORTS_PASSWORD:?Falta password}
+    volumes:
+      - mongo_data:/data/db
+      - ./infra/mongo-init.js:/docker-entrypoint-initdb.d/10-reports.js:ro
+    networks: [data]
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, 'quit(db.adminCommand({ping:1}).ok ? 0 : 1)']
+      interval: 5s
+      retries: 30
+    restart: unless-stopped
+  pgadmin:
+    image: dpage/pgadmin4:9.19
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:?Falta correo pgAdmin}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Falta password pgAdmin}
+      PGADMIN_DISABLE_POSTFIX: "1"
+    ports: ['127.0.0.1:5050:80']
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks: [data, pgadmin-access]
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: unless-stopped
+  dbgate:
+    image: dbgate/dbgate:7.3.5
+    environment:
+      LOGIN: ${DBGATE_LOGIN:?Falta usuario DbGate}
+      PASSWORD: ${DBGATE_PASSWORD:?Falta password DbGate}
+      LANGUAGE: es
+      CONNECTIONS: mongo_reports
+      LABEL_mongo_reports: MongoDB USnack · reportes
+      URL_mongo_reports: mongodb://reports_runtime:${REPORTS_PASSWORD}@mongo:27017/usnack_reports?authSource=usnack_reports
+      ENGINE_mongo_reports: mongo@dbgate-plugin-mongo
+      READONLY_mongo_reports: "1"
+      SINGLE_CONNECTION: mongo_reports
+      SINGLE_DATABASE: usnack_reports
+      PERMISSIONS: "~*,widgets/database,connections/mongo_reports"
+    ports: ['127.0.0.1:8081:3000']
+    volumes:
+      - dbgate_data:/root/.dbgate
+    networks: [data, dbgate-access]
+    depends_on:
+      mongo: {condition: service_healthy}
+    restart: unless-stopped
+  identity:
+    <<: *backend
+    environment:
+      <<: *env
+      SERVICE: identity
+      DATABASE_URL: postgresql://identity_runtime:${IDENTITY_PASSWORD}@postgres/usnack_identity
+  inventory:
+    <<: *backend
+    environment:
+      <<: *env
+      SERVICE: inventory
+      DATABASE_URL: postgresql://inventory_runtime:${INVENTORY_PASSWORD}@postgres/usnack_inventory
+  sales:
+    <<: *backend
+    environment:
+      <<: *env
+      SERVICE: sales
+      DATABASE_URL: postgresql://sales_runtime:${SALES_PASSWORD}@postgres/usnack_sales
+  purchasing:
+    <<: *backend
+    environment:
+      <<: *env
+      SERVICE: purchasing
+      DATABASE_URL: postgresql://purchasing_runtime:${PURCHASING_PASSWORD}@postgres/usnack_purchasing
+  billing:
+    <<: *backend
+    environment:
+      <<: *env
+      SERVICE: billing
+      DATABASE_URL: postgresql://billing_runtime:${BILLING_PASSWORD}@postgres/usnack_billing
+  expenses:
+    <<: *backend
+    environment:
+      <<: *env
+      SERVICE: expenses
+      DATABASE_URL: postgresql://expenses_runtime:${EXPENSES_PASSWORD}@postgres/usnack_expenses
+  reports:
+    <<: *backend
+    environment:
+      <<: *env
+      SERVICE: reports
+      MONGO_URL: mongodb://reports_runtime:${REPORTS_PASSWORD}@mongo:27017/usnack_reports
+      POWERBI_PASSWORD: ${POWERBI_PASSWORD}
+      POWERBI_REPORT_URL: ${POWERBI_REPORT_URL:-}
+    depends_on:
+      init: {condition: service_completed_successfully}
+      mongo: {condition: service_healthy}
+  frontend:
+    build: {context: ./frontend}
+    networks: [app]
+    restart: unless-stopped
+  gateway:
+    image: nginx:1.28-alpine
+    ports: ['127.0.0.1:${APP_PORT:-8088}:80']
+    volumes: ['./infra/gateway.conf:/etc/nginx/conf.d/default.conf:ro']
+    networks: [app]
+    depends_on: [frontend, identity, inventory, sales, purchasing, expenses, billing, reports]
+    restart: unless-stopped
+networks:
+  app:
+  data:
+    internal: true
+  pgadmin-access:
+  dbgate-access:
+volumes:
+  pg_data:
+  pg_replica:
+  pgadmin_data:
+  dbgate_data:
+  mongo_data:

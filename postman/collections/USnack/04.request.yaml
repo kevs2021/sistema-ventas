@@ -1,0 +1,16 @@
+$kind: http-request
+name: Venta vacia
+order: 4000
+method: POST
+url: '{{base_url}}/sales/checkout'
+headers:
+  Idempotency-Key: '00000000-0000-4000-8000-000000000001'
+body:
+  type: json
+  content: '{"items": [], "payment_method": "CASH"}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('HTTP 422',()=>pm.response.to.have.status(422));
+      

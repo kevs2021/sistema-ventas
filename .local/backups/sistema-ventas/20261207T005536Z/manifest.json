@@ -1,0 +1,25 @@
+{
+  "format": 2,
+  "project": "sistema-ventas",
+  "utc": "20261207T005536Z",
+  "postgres_databases": [
+    "usnack_identity",
+    "usnack_inventory",
+    "usnack_sales",
+    "usnack_purchasing",
+    "usnack_billing",
+    "usnack_expenses",
+    "postgres"
+  ],
+  "files": {
+    "usnack_identity.dump": "7071d891181f4e43d03306c37d3fd55ef45ad30bcd3d7662b78baa22f93be02a",
+    "usnack_inventory.dump": "8c664a8231812b8479a028ab42eea2536c519f6ec7eef7e7d588e08f10485a19",
+    "usnack_sales.dump": "d807a343ceb53189498f09412a53aca2307cad9875c2a4918c5d5fb89764b229",
+    "usnack_purchasing.dump": "cd75f9cb74facf52d01954f552e936967c006efadaca682edd7d888e946feb20",
+    "usnack_billing.dump": "77fc90b8da747913434e4784401f2cf3db382ad68d01c96d4996dcec5d227647",
+    "usnack_expenses.dump": "b069ccc41b91f12676e0219e257f3171ba5a95286944d4ce1ea750937d060bbf",
+    "postgres.dump": "1c1f1a7498defb3276091fd3ffc9ae011d0e8545477526a6422bb0fe7851b2f0",
+    "roles.sql": "640fc5e4de7630841a100015191654ff824a15b5ed3a9d020fcec64395a1f4a6",
+    "usnack_reports.archive.gz": "548d82939daeee30e6f11ef40d272b0ae70cf4d519dd17ac2d410157a3c694fa"
+  }
+}
